@@ -1,0 +1,56 @@
+services:
+  orchestrator:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    container_name: mcp-orchestrator
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    command: ["python", "main.py"]
+
+  rundeck-service:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    container_name: mcp-rundeck
+    ports:
+      - "3001:3001"
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    command: ["node", "mcp-servers/rundeck-mcp-server.js"]
+
+  servicenow-service:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    container_name: mcp-servicenow
+    ports:
+      - "3002:3002"
+    depends_on:
+      orchestrator:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3002/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    command: ["node", "mcp-servers/servicenow-mcp-server.js"]
+
+# Optional volumes (add back only if using DBs)
+# volumes:
+#   redis_data:
+#   postgres_data:
